@@ -1,6 +1,6 @@
 # Privacy policy — StickStack
 
-_Last updated: 20 November 2026_
+_Last updated: 30 November 2026_
 
 StickStack collects **no data**. There is no account, no server, no analytics and no tracking.
 
@@ -15,6 +15,8 @@ StickStack collects **no data**. There is no account, no server, no analytics an
 
 **What leaves your device**
 - Nothing, except the stickers and voice notes you choose to attach, which you upload to Substack yourself through Substack's normal image upload. A voice note is an image with your recording inside it: anyone who can see that message can play it.
+
+**Counters**: StickStack keeps one local number, how many stickers and voice notes you've attached, so it can show a single "buy me a coffee" note after 25. It never leaves your browser.
 
 **Removing your data**: delete stickers in the library (⋯ → Delete everything) or uninstall the extension; Chrome deletes its storage.
 

@@ -15,8 +15,11 @@ Your best reactions live in WhatsApp. StickStack brings them to Substack.
 • iPhone users: collect stickers from WhatsApp Web in one go.
 • Voice notes in Substack DMs (beta): record, listen back, attach. Other StickStack users get a player.
 • Packs, favourites, recently used, search, backup & restore.
-• Private: everything stays in your browser. No account, no server, no tracking.
+• No sign-up, no account, no email. Nothing is collected: everything stays in your browser.
+• Open source and security-hardened: strict content security policy, minimal permissions, no remote code.
 • Free and open source.
+
+StickStack is free and built by one person. If it makes your Notes more fun: https://buymeacoffee.com/whiplash07
 
 Not affiliated with Substack, WhatsApp or Meta.
 
