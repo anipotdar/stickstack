@@ -6,3 +6,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # CodeQL's init and analyze must be on the same version, so update all actions in one PR.
+      github-actions:
+        patterns: ['*']

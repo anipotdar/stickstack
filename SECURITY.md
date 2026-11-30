@@ -2,8 +2,9 @@
 
 ## Reporting a vulnerability
 
-Please **don't open a public issue** for security problems. Report them privately through
-GitHub: **Security → Report a vulnerability** on this repository (private vulnerability reporting).
+Please report vulnerabilities via GitHub's **Report a vulnerability** button under the
+**Security** tab of this repository. **Don't open public issues for security bugs.**
+
 Include steps to reproduce and the StickStack version (shown in `chrome://extensions`).
 
 You'll get a reply within 7 days. Fixes for confirmed issues ship as a new Chrome Web Store
