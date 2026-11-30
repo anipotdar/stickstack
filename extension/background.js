@@ -7,6 +7,7 @@ import './lib/voicecodec.js'; // defines globalThis.StickStackVoice
 
 const Voice = globalThis.StickStackVoice;
 import { renderedToPayload } from './lib/service.js';
+import { CONFIG, SUPPORT } from './lib/config.js';
 
 const OFFSCREEN_URL = chrome.runtime.getURL('offscreen/offscreen.html');
 const LIBRARY_URL = chrome.runtime.getURL('library/library.html');
@@ -201,6 +202,9 @@ const ALLOWED = {
   'library:open': ['ext', 'substack', 'whatsapp'],
   'settings:get': ['ext', 'substack', 'whatsapp'],
   'voice:fetch': ['substack'],
+  'usage:inserted': ['substack'],
+  'support:claim': ['substack'],
+  'support:open': ['substack', 'ext'],
   'wa:ingest': ['whatsapp'],
 };
 async function senderAllowed(type, sender) {
@@ -212,7 +216,40 @@ async function senderAllowed(type, sender) {
   return false;
 }
 
+// ---------------- one-time support note ----------------
+// A local counter only (never sent anywhere). The note is "claimed" the first time it can show,
+// so it appears in one picker, once, across all tabs, and never again.
+let usageLock = Promise.resolve();
+function withUsage(fn) {
+  const run = usageLock.then(async () => {
+    const { usage = {} } = await chrome.storage.local.get('usage');
+    const next = await fn({ count: 0, supportShown: false, ...usage });
+    if (next) await chrome.storage.local.set({ usage: next });
+    return next;
+  });
+  usageLock = run.catch(() => {}); // one failed write must not block later ones
+  return run;
+}
+
 const handlers = {
+  async 'usage:inserted'() {
+    await withUsage((u) => ({ ...u, count: Math.min(1e6, (Number(u.count) || 0) + 1) }));
+    return {};
+  },
+  async 'support:claim'() {
+    let show = false;
+    await withUsage((u) => {
+      if (u.supportShown || (Number(u.count) || 0) < SUPPORT.afterUses) return null;
+      show = true;
+      return { ...u, supportShown: true };
+    });
+    return { show };
+  },
+  async 'support:open'() {
+    // Opened by the extension itself (fixed URL from config), never by the page.
+    await chrome.tabs.create({ url: CONFIG.coffeeUrl });
+    return {};
+  },
   async 'library:list'() {
     const [stickers, packs, settings] = await Promise.all([db.listStickers(), db.listPacks(), getSettings()]);
     return { stickers: stickers.map(db.stickerMeta), packs, settings };

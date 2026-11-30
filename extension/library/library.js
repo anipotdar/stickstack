@@ -25,6 +25,10 @@ const state = {
 
 $('#coffee').href = CONFIG.coffeeUrl;
 $('#repo').href = CONFIG.repoUrl;
+$('#w-coffee').href = CONFIG.coffeeUrl;
+$('#w-security').href = CONFIG.securityUrl;
+$('#w-privacy').href = CONFIG.privacyUrl;
+$('#side-privacy').href = CONFIG.privacyUrl;
 
 // ---------------- data ----------------
 async function load() {

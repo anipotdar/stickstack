@@ -238,6 +238,46 @@ def main():
         lib.wait_for_selector(".tile")
         check("usage tracked (Recently used)", lib.inner_text("#n-recent") != "0", lib.inner_text("#n-recent"))
 
+        # ---------- welcome message & one-time support note ----------
+        trust = lib.locator(".welcome .trust li").all_inner_texts()
+        check("welcome states no sign-up / nothing collected / security", len(trust) == 3 and "No sign-up" in trust[0], trust[0][:60] if trust else "")
+        links = lib.evaluate("['#w-coffee','#w-security','#w-privacy'].map(s => document.querySelector(s).href)")
+        check("welcome links point to the real pages", links[0].startswith("https://buymeacoffee.com/") and all(l.startswith("https://github.com/anipotdar/stickstack/") for l in links[1:]), str(links))
+        used = lib.evaluate("chrome.storage.local.get('usage').then(r => r.usage || {})")
+        check("attachments counted locally", (used.get("count") or 0) >= 4, str(used))
+        lib.evaluate("chrome.storage.local.set({usage: {count: 30, supportShown: false}})")
+
+        def open_picker(page):
+            page.goto("https://substack.com/home?mode=paste")
+            for _ in range(20):
+                page.click("#ed")
+                try:
+                    page.locator(".fab").wait_for(state="visible", timeout=500)
+                    break
+                except Exception:
+                    pass
+            page.locator(".fab").click()
+            page.locator(".cell img").first.wait_for(timeout=10000)
+
+        pg = ctx.new_page()
+        watch(pg, "substack-support")
+        open_picker(pg)
+        try:
+            pg.locator(".support").wait_for(state="visible", timeout=4000)
+            shown = True
+        except Exception:
+            shown = False
+        check("support note shows after 25 uses", shown)
+        pg.locator(".support .x").click()
+        check("support note dismissable", pg.locator(".support").is_hidden())
+        pg.keyboard.press("Escape")
+        open_picker(pg)
+        time.sleep(1.0)
+        check("support note never shows twice", pg.locator(".support").is_hidden())
+        used = lib.evaluate("chrome.storage.local.get('usage').then(r => r.usage || {})")
+        check("support note marked as shown", used.get("supportShown") is True, str(used))
+        pg.close()
+
         # ---------- WhatsApp collector ----------
         before = lib.locator(".tile").count()
         ctx.route("https://web.whatsapp.com/**", lambda r: r.fulfill(status=200, content_type="text/html", body=wa_page()))

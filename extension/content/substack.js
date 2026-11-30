@@ -88,6 +88,11 @@
   .empty{grid-column:1/-1;text-align:center;color:var(--mut);padding:36px 16px;line-height:1.5}
   .empty b{color:var(--fg);display:block;font-size:14px;margin-bottom:4px}
   .btn{margin-top:12px;border:0;background:var(--acc);color:var(--accfg);font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px}
+  .support{border-top:1px solid var(--line);padding:8px 10px;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--fg);background:var(--hov);flex-shrink:0}
+  .support[hidden]{display:none}
+  .support span{flex:1;line-height:1.35}
+  .support .coffee{border:0;background:var(--acc);color:var(--accfg);font-weight:600;border-radius:999px;padding:5px 10px;cursor:pointer;font-size:12px;white-space:nowrap}
+  .support .x{border:0;background:transparent;color:var(--mut);cursor:pointer;font-size:13px;padding:2px 4px}
   .foot{border-top:1px solid var(--line);padding:7px 10px;color:var(--mut);font-size:11px;display:flex;justify-content:space-between;gap:8px;flex-shrink:0}
   .toasts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:5;pointer-events:none}
   .toast{pointer-events:auto;background:#171a20;color:#e8ebf0;padding:10px 14px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:min(460px,calc(100vw - 32px));display:flex;gap:12px;align-items:center;line-height:1.4;animation:in .18s ease-out}
@@ -112,6 +117,7 @@
         </div>
         <div class="tabs" role="tablist"></div>
         <div class="grid" role="listbox" aria-label="Stickers"></div>
+        <div class="support" hidden><span>Enjoying StickStack? It’s free and made by one person.</span><button class="coffee" type="button">☕ Buy me a coffee</button><button class="x" type="button" aria-label="Dismiss" title="Dismiss">✕</button></div>
         <div class="foot"><span class="hint">Click to attach · Shift+click for several</span><span class="count"></span></div>
       </div>
       <div class="toasts" aria-live="polite"></div>
@@ -125,6 +131,7 @@
   const grid = $('.grid');
   const countEl = $('.count');
   const toasts = $('.toasts');
+  const supportEl = $('.support');
 
   // Keep the page's keyboard shortcuts and "click outside to close" handlers away from our UI.
   for (const ev of ['keydown', 'keyup', 'keypress', 'input', 'paste', 'copy', 'cut', 'wheel']) picker.addEventListener(ev, (e) => e.stopPropagation());
@@ -464,12 +471,14 @@
     }
     renderTabs();
     renderGrid();
+    maybeShowSupport();
     // Don't fight a modal's focus trap: only focus our search box when the editor isn't in a dialog.
     if (!activeEditor.closest('[role="dialog"],[aria-modal="true"],dialog')) search.focus({ preventScroll: true });
     else grid.querySelector('.cell')?.focus({ preventScroll: true });
   }
 
   function closePicker(refocus = true) {
+    supportEl.hidden = true;
     if (picker.hidden) return;
     picker.hidden = true;
     fab.classList.remove('on');
@@ -477,6 +486,22 @@
     if (refocus && activeEditor?.isConnected) activeEditor.focus({ preventScroll: true });
     setTimeout(maybeHideFab, 300);
   }
+
+  // One-time thank-you note: the background decides (local counter) and only ever says yes once.
+  function maybeShowSupport() {
+    if (!supportEl.hidden) return;
+    send({ type: 'support:claim' })
+      .then((r) => {
+        if (r.show && !picker.hidden) supportEl.hidden = false;
+      })
+      .catch(() => {});
+  }
+  supportEl.querySelector('.coffee').addEventListener('click', () => {
+    supportEl.hidden = true;
+    send({ type: 'support:open' }).catch(() => {});
+  });
+  supportEl.querySelector('.x').addEventListener('click', () => (supportEl.hidden = true));
+  const countUse = () => send({ type: 'usage:inserted' }).catch(() => {});
 
   const togglePicker = () => (picker.hidden ? openPicker() : closePicker());
 
@@ -615,6 +640,7 @@
         const res = await insert(editor, file);
         if (res.ok) {
           insertedCount.set(editor, n + 1);
+          countUse();
           if (file._degraded) toast(file._degraded);
           if (!keepOpen && settings.closeOnInsert !== false) closePicker();
         } else {
@@ -885,7 +911,7 @@
   window.__stickstackSubstack = {
     alive: () => !dead && runtimeAlive(),
     destroy,
-    api: { send, insert, toast, resolveEditor, deepActive, isDark: () => wrap.classList.contains('dark'), applyTheme },
+    api: { send, insert, toast, countUse, resolveEditor, deepActive, isDark: () => wrap.classList.contains('dark'), applyTheme },
     _test: { insert, strategies, findImageInputs, resolveEditor },
   };
 })();

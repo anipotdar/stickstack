@@ -1,6 +1,14 @@
 # Changelog
 
-## 1.1.0 — unreleased
+## 1.1.1 — 2026-11-30
+- Welcome screen on install now says it plainly: no sign-up, no account, no email, nothing
+  collected, and how StickStack is secured (links to the privacy and security policies).
+- A one-time "Enjoying StickStack? ☕" note after 25 stickers or voice notes, in the sticker
+  picker (or after a voice note). It is counted locally, shown once ever, and opens
+  Buy Me a Coffee only if you click it.
+- Library sidebar: "No account · nothing collected · privacy" line.
+
+## 1.1.0 — 2026-11-20
 - Voice notes in Substack DMs: a mic button in message composers records up to 5 minutes, then
   attaches the recording as a PNG waveform card with the Opus audio stored inside it. StickStack
   users get an inline player (play/pause, seek, 1×/1.5×/2×); everyone else sees the card.

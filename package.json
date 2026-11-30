@@ -1,6 +1,6 @@
 {
   "name": "stickstack",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "private": true,
   "description": "Bring your WhatsApp sticker collection to Substack Notes.",
   "type": "module",

@@ -588,6 +588,14 @@
       setState('idle');
       closePanel();
       api.toast('Voice note attached. Press Send to share it.');
+      api.countUse?.();
+      // Same one-time note as the sticker picker, for people who only use voice notes.
+      api
+        .send({ type: 'support:claim' })
+        .then((c) => {
+          if (c.show) api.toast('Enjoying StickStack? It’s free and made by one person.', '', { label: '☕ Buy me a coffee', run: () => api.send({ type: 'support:open' }).catch(() => {}) });
+        })
+        .catch(() => {});
     } else {
       setState('preview');
       // Not the clipboard: Chrome re-encodes clipboard images, which would drop the audio.

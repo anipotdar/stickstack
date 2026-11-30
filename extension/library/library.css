@@ -309,6 +309,35 @@ main {
 .welcome > div {
   flex: 1;
 }
+.welcome .trust {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.welcome .trust li {
+  padding-left: 22px;
+  position: relative;
+  line-height: 1.45;
+}
+.welcome .trust li::before {
+  content: '✓';
+  position: absolute;
+  left: 2px;
+  color: var(--acc);
+  font-weight: 700;
+}
+.welcome .trust a,
+.welcome .w-support a {
+  color: var(--acc);
+}
+.welcome .w-support {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--mut);
+}
 .bar {
   display: flex;
   justify-content: space-between;

@@ -12,7 +12,7 @@
     <header class="top">
       <div class="brand">
         <img src="../icons/icon48.png" width="32" height="32" alt="" />
-        <div><b>StickStack</b><span>Stickers for Substack Notes</span></div>
+        <div><b>StickStack</b><span>Stickers &amp; voice notes for Substack</span></div>
       </div>
       <input id="search" type="search" placeholder="Search stickers and packs" autocomplete="off" aria-label="Search" />
       <div class="actions">
@@ -44,6 +44,7 @@
         <div class="side-foot">
           <a id="coffee" target="_blank" rel="noopener">☕ Buy me a coffee</a>
           <a id="repo" target="_blank" rel="noopener">Open source on GitHub</a>
+          <small>No account · nothing collected · <a id="side-privacy" target="_blank" rel="noopener noreferrer">privacy</a></small>
           <small>Not affiliated with Substack, WhatsApp or Meta.</small>
         </div>
       </aside>
@@ -53,6 +54,12 @@
           <div>
             <h1>Welcome to StickStack 👋</h1>
             <p>Three steps: <b>import</b> your WhatsApp stickers → open <b>Substack</b> → click the sticker button in any Note or reply.</p>
+            <ul class="trust" aria-label="Privacy and security">
+              <li><b>No sign-up, no account, no email.</b> You’re ready to go.</li>
+              <li><b>Nothing is collected.</b> Your stickers and voice notes stay in this browser; StickStack has no server and no tracking.</li>
+              <li><b>Open source and security-hardened:</b> strict content security policy, minimal permissions, no remote code, and every change scanned. <a id="w-security" target="_blank" rel="noopener noreferrer">How it’s secured</a> · <a id="w-privacy" target="_blank" rel="noopener noreferrer">Privacy policy</a></li>
+            </ul>
+            <p class="w-support">Free forever. If it makes your Notes more fun, you can <a id="w-coffee" target="_blank" rel="noopener noreferrer">☕ buy me a coffee</a>.</p>
           </div>
           <button class="primary" id="welcome-import">Import my stickers</button>
           <button class="ghost" id="welcome-close" aria-label="Dismiss">✕</button>
