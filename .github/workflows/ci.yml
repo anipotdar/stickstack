@@ -24,14 +24,18 @@ jobs:
         run: pip install pillow==13.0.0 && python3 scripts/make_fixtures.py test/fixtures
       - name: Unit tests
         run: npm test
-      - name: Browser tests
+      - name: Install browser
         run: |
           pip install playwright==1.65.2
           python -m playwright install --with-deps chromium
-          CHROME=$(python -c "from playwright.sync_api import sync_playwright as s; p=s().start(); print(p.chromium.executable_path); p.stop()")
-          python3 test/browser/run_render.py "$CHROME"
-          python3 test/browser/run_web.py "$CHROME"
-          python3 test/browser/run_extension.py "$CHROME"
+          echo "CHROME=$(python -c "from playwright.sync_api import sync_playwright as s; p=s().start(); print(p.chromium.executable_path); p.stop()")" >> "$GITHUB_ENV"
+      # Each suite is its own step, and failures are surfaced as annotations (readable without the log).
+      - name: Browser tests (render)
+        run: bash scripts/ci_run.sh test/browser/run_render.py
+      - name: Browser tests (web converter)
+        run: bash scripts/ci_run.sh test/browser/run_web.py
+      - name: Browser tests (extension)
+        run: bash scripts/ci_run.sh test/browser/run_extension.py
       - name: Package
         run: sh scripts/package.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
