@@ -41,4 +41,4 @@ Enrich Substack conversations: let users attach their own stickers to Substack n
 Does not collect or transmit any user data to the developer or third parties. No remote code.
 In the dashboard's Privacy tab: tick none of the data types, and certify all three statements
 (no selling, no unrelated use, no creditworthiness use). Privacy policy URL:
-`https://github.com/anipotdar/stickstack/blob/main/PRIVACY.md`.
+`https://anipotdar.github.io/stickstack/privacy.html` (GitHub Pages; the github.com file view can refuse automated checks).

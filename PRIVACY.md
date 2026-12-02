@@ -1,5 +1,7 @@
 # Privacy policy — StickStack
 
+_Also published at https://anipotdar.github.io/stickstack/privacy.html (keep both in sync)._
+
 _Last updated: 30 November 2026_
 
 StickStack collects **no data**. There is no account, no server, no analytics and no tracking.
