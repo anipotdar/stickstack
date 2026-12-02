@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Static page, no scripts at all. Keep in sync with PRIVACY.md. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'" />
+    <meta name="referrer" content="no-referrer" />
+    <title>StickStack Privacy Policy</title>
+    <meta name="description" content="StickStack collects no data: no account, no server, no analytics, no tracking." />
+    <link rel="icon" href="extension/icons/icon32.png" />
+    <style>
+      :root { --bg: #f5f7fa; --panel: #fff; --fg: #171a21; --mut: #6b7280; --line: #e1e5ec; --acc: #4f63d2; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0f1115; --panel: #171a20; --fg: #e8ebf0; --mut: #9aa1ad; --line: #2a2f38; --acc: #8b9bf5; } }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      main { max-width: 760px; margin: 0 auto; padding: 40px 16px 64px; }
+      header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+      header img { width: 40px; height: 40px; }
+      h1 { font-size: 28px; margin: 0; letter-spacing: -0.01em; }
+      h2 { font-size: 18px; margin: 28px 0 8px; }
+      .updated { color: var(--mut); margin: 0 0 24px; }
+      .lead { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--acc); border-radius: 10px; padding: 14px 18px; font-size: 17px; }
+      ul { padding-left: 22px; }
+      li { margin: 6px 0; }
+      code { font-size: 0.9em; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; overflow-wrap: anywhere; }
+      a { color: var(--acc); }
+      footer { margin-top: 40px; color: var(--mut); font-size: 14px; border-top: 1px solid var(--line); padding-top: 16px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="extension/icons/icon128.png" alt="" />
+        <h1>StickStack Privacy Policy</h1>
+      </header>
+      <p class="updated">Last updated: 2 December 2026</p>
+
+      <p class="lead">StickStack collects <b>no data</b>. There is no account, no sign-up, no email, no server, no analytics and no tracking.</p>
+
+      <h2>What stays on your device</h2>
+      <ul>
+        <li>Stickers you import, their thumbnails and converted versions are stored in your browser's extension storage (IndexedDB) on your computer.</li>
+        <li>Your settings are stored in <code>chrome.storage.local</code> on your computer.</li>
+        <li>One local counter: how many stickers and voice notes you've attached, so StickStack can show a single "buy me a coffee" note after 25. It never leaves your browser.</li>
+      </ul>
+
+      <h2>What the extension reads</h2>
+      <ul>
+        <li><b>substack.com</b> (and custom-domain Substack publications you explicitly enable): to show the sticker and voice-note buttons in editors and attach what you choose. It does not read your posts, notes, messages or account details.</li>
+        <li><b>Voice notes in Substack messages</b>: when you click the microphone button, the microphone is used only while you record, and the recording stays in the page until you press <i>Attach</i>. Chrome asks you for microphone permission for the Substack site first. When a message contains an image that might be a voice note, StickStack downloads that image's original file from Substack's image storage (<code>substack-post-media.s3.amazonaws.com</code>) to play it. No cookies or other data are sent with that request.</li>
+        <li><b>web.whatsapp.com</b>: only when you click <i>Start collecting</i>, and only images already displayed on your screen, so you can choose which stickers to save. It never sends messages, clicks or modifies anything, and never contacts WhatsApp's servers itself.</li>
+      </ul>
+
+      <h2>What leaves your device</h2>
+      <p>Nothing, except the stickers and voice notes you choose to attach, which you upload to Substack yourself through Substack's normal image upload. A voice note is an image with your recording inside it: anyone who can see that message can play it.</p>
+
+      <h2>Sharing and selling</h2>
+      <p>StickStack does not collect user data, so it never sells, shares or transfers any data to anyone, and does not use data for advertising, creditworthiness or any purpose unrelated to the extension's single purpose.</p>
+
+      <h2>Removing your data</h2>
+      <p>Delete stickers in the library (⋯ → Delete everything) or uninstall the extension; Chrome deletes its storage.</p>
+
+      <h2>Web converter</h2>
+      <p>The web converter works the same way: files are processed in your browser and never uploaded.</p>
+
+      <h2>Contact</h2>
+      <p>Questions: open an issue on <a href="https://github.com/anipotdar/stickstack/issues" rel="noopener noreferrer">GitHub</a>. Security reports: see the <a href="https://github.com/anipotdar/stickstack/blob/main/SECURITY.md" rel="noopener noreferrer">security policy</a>.</p>
+
+      <footer>StickStack is open source. Not affiliated with Substack, WhatsApp or Meta.</footer>
+    </main>
+  </body>
+</html>
