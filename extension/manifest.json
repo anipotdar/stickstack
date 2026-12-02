@@ -3,7 +3,7 @@
   "name": "StickStack — Stickers & voice notes for Substack",
   "short_name": "StickStack",
   "version": "1.1.1",
-  "description": "Bring your WhatsApp sticker collection to Substack. Drop stickers into Notes and replies, and send voice notes in DMs. 100% local, open source.",
+  "description": "Your WhatsApp stickers in Substack Notes and replies, plus voice notes in DMs. No account, 100% local, open source.",
   "minimum_chrome_version": "116",
   "icons": {
     "16": "icons/icon16.png",

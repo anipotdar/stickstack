@@ -121,3 +121,11 @@ test('utils', () => {
   assert.deepEqual(hexToRgb('#fff'), { r: 255, g: 255, b: 255 });
   assert.deepEqual(hexToRgb('garbage'), { r: 255, g: 255, b: 255 });
 });
+
+test('manifest fits Chrome Web Store limits', () => {
+  const m = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'manifest.json'), 'utf8'));
+  assert.ok(m.description.length <= 132, `description is ${m.description.length} chars (max 132)`);
+  assert.ok(m.name.length <= 75, `name is ${m.name.length} chars (max 75)`);
+  assert.ok(!m.short_name || m.short_name.length <= 12, 'short_name max 12');
+  assert.match(m.version, /^\d+(\.\d+){0,3}$/);
+});
