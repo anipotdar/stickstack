@@ -1,7 +1,7 @@
 # Voice notes: live test plan
 
 Substack DMs accept images but not audio. StickStack sends a voice note as a PNG: the picture is a
-waveform card ("Voice note · 0:42 · play it with the StickStack extension") and the Opus audio is
+waveform card ("Voice note · play it at anipotdar.github.io/stickstack/play") and the Opus audio is
 stored in a private PNG chunk (`ssVn`). Anyone with StickStack sees an inline player instead of the
 picture. The format lives in `extension/lib/voicecodec.js`, the UI in `extension/content/voice.js`.
 
@@ -71,7 +71,12 @@ Press **Send** in Substack.
 
 Log in as the test account (another Chrome profile works well) with StickStack installed and open
 the DM: the voice note should show as a player there too. Then check without the extension (or on
-the phone app): it should look like the waveform card with the "play it with StickStack" line.
+the phone app): it should look like the waveform card with the "play it at …/play" line, followed
+by the "No StickStack? Play it here" link in the message text.
+
+Web player: right-click the voice note → **Copy image address**, open
+https://anipotdar.github.io/stickstack/play/ and paste. It should load and play. On a phone, open
+substack.com messages in the browser, long-press the image → **Copy image link**, and do the same.
 
 ## 6. Edge cases (quick)
 

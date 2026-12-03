@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   closeOnInsert: true,
   showButton: true,
   voiceNotes: true, // mic button in DM composers + inline players for received voice notes
+  voiceLink: true, // add a "play it here" link for people without the extension when attaching a voice note
 });
 
 const SIZES = [128, 192, 256, 320, 384, 448, 512, 640, 768];
@@ -31,6 +32,7 @@ export function normalizeSettings(raw) {
   s.closeOnInsert = s.closeOnInsert !== false;
   s.showButton = s.showButton !== false;
   s.voiceNotes = s.voiceNotes !== false;
+  s.voiceLink = s.voiceLink !== false;
   return s;
 }
 

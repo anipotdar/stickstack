@@ -34,6 +34,8 @@ jobs:
         run: bash scripts/ci_run.sh test/browser/run_render.py
       - name: Browser tests (web converter)
         run: bash scripts/ci_run.sh test/browser/run_web.py
+      - name: Browser tests (voice note player)
+        run: bash scripts/ci_run.sh test/browser/run_player.py
       - name: Browser tests (extension)
         run: bash scripts/ci_run.sh test/browser/run_extension.py
       - name: Package

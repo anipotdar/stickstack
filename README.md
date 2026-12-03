@@ -8,6 +8,7 @@ Import your sticker collection once, then drop stickers into Substack Notes and 
   <a href="#install">Install</a> ·
   <a href="#get-your-whatsapp-stickers">Get your stickers</a> ·
   <a href="https://anipotdar.github.io/stickstack/web/">Web converter</a> ·
+  <a href="https://anipotdar.github.io/stickstack/play/">Voice note player</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="https://buymeacoffee.com/whiplash07">☕ Buy me a coffee</a>
 </p>
@@ -22,7 +23,7 @@ Substack Notes accept images, but there's no sticker picker, and your best react
 - **One-click collector for WhatsApp Web.** It works for iPhone users too: open web.whatsapp.com, scroll your sticker tray, and save what StickStack finds.
 - **A proper library.** It has packs, favourites, recently used, search, drag-to-organise, rename, backup and restore.
 - **Private by design.** Everything stays in your browser. There's no account, no server and no analytics.
-- **Voice notes in DMs.** Click the 🎙 button in a Substack message, talk, and attach. Other StickStack users get a player; everyone else sees a waveform card. *(Beta.)*
+- **Voice notes in DMs.** Click the 🎙 button in a Substack message, talk, and attach. Other StickStack users get a player right in Substack; everyone else can play it on the [web player](https://anipotdar.github.io/stickstack/play/). *(Beta.)*
 - **Free web converter** for phones and other browsers. It turns stickers into PNG and GIF files you can attach from the Substack app.
 
 > Not affiliated with Substack, WhatsApp or Meta.
@@ -74,6 +75,10 @@ This works in Chrome, Edge, Brave, Arc, Opera and other Chromium browsers (versi
 ## Web converter (no install)
 
 `web/` is a static page using the same engine. Drop stickers in and download PNG and GIF files, or use **Share** on mobile to save them to your camera roll, then attach them in the Substack app. Hosted on GitHub Pages: **https://anipotdar.github.io/stickstack/web/**
+
+## Voice note player (no install)
+
+`play/` is a static page for people who got a voice note but don't have the extension. They copy the voice note's image address in Substack (right-click → **Copy image address**, or long-press → **Copy image link** on a phone) and paste it in. The page downloads that image from Substack's image storage, reads the recording out of it and plays it, all in the browser. **https://anipotdar.github.io/stickstack/play/**
 
 ## FAQ
 

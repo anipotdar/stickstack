@@ -1,6 +1,6 @@
 {
   "name": "stickstack",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "private": true,
   "description": "Bring your WhatsApp sticker collection to Substack Notes.",
   "type": "module",
@@ -8,7 +8,7 @@
   "scripts": {
     "test": "node --test test/unit.test.mjs test/voice.test.mjs",
     "fixtures": "python3 scripts/make_fixtures.py test/fixtures",
-    "e2e": "python3 test/browser/run_render.py && python3 test/browser/run_extension.py && python3 test/browser/run_web.py",
+    "e2e": "python3 test/browser/run_render.py && python3 test/browser/run_extension.py && python3 test/browser/run_web.py && python3 test/browser/run_player.py",
     "package": "sh scripts/package.sh",
     "serve": "python3 -m http.server 8080"
   },

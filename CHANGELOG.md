@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.0 — 2026-12-02
+- **Voice notes for everyone.** New web player at https://anipotdar.github.io/stickstack/play/:
+  people without StickStack paste the voice note's image link (or drop the original file) and
+  hear it in their browser, on a computer or a phone. Nothing is uploaded; the only request is for
+  the image itself, from Substack's image storage, without cookies.
+- New voice-note cards say where to play them ("play it at anipotdar.github.io/stickstack/play").
+- When you attach a voice note, StickStack also adds a one-line link to the player at the end of
+  your message, so the recipient can click it. You can delete it before sending, or turn it off in
+  Settings ("add a link to the web player").
+- The privacy policy link now opens the GitHub Pages copy.
+
 ## 1.1.1 — 2026-11-30
 - Welcome screen on install now says it plainly: no sign-up, no account, no email, nothing
   collected, and how StickStack is secured (links to the privacy and security policies).

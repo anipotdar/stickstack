@@ -119,3 +119,15 @@ test('card shape check', () => {
   assert.ok(!V.looksLikeCard(512, 512));
   assert.ok(!V.looksLikeCard(40, 10));
 });
+
+test('the card tells people without the extension where to play it', () => {
+  const texts = [];
+  const noop = () => {};
+  const ctx = new Proxy(
+    { fillText: (t) => texts.push(t), createLinearGradient: () => ({ addColorStop: noop }) },
+    { get: (o, k) => (k in o ? o[k] : noop), set: () => true }
+  );
+  V.drawCard(ctx, { peaks: [1, 2, 3], durationMs: 61000 });
+  assert.ok(texts.includes('1:01'));
+  assert.ok(texts.some((t) => t.includes(V.PLAYER_LABEL)), texts.join(' | '));
+});

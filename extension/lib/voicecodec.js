@@ -3,7 +3,8 @@
 // Substack DMs accept images but not audio, so a voice note travels as an ordinary PNG:
 //  - the pixels are a waveform card that anyone can see ("Voice note · 0:42");
 //  - the Opus audio rides along in a private ancillary PNG chunk ("ssVn") that image viewers ignore.
-// People with StickStack get an inline player; everyone else sees the card.
+// People with StickStack get an inline player; everyone else can play it on the web player
+// (PLAYER_URL), which reads the same chunk in their browser.
 //
 // Plain script with no import/export, so the same file runs as a content script, inside the
 // service worker (side-effect import) and in Node tests. It publishes globalThis.StickStackVoice.
@@ -19,6 +20,9 @@
   const BARS = 56;
   const CARD = Object.freeze({ w: 800, h: 200 });
   const PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
+  // The web player (play/ in the repo, served by GitHub Pages). Fork maintainers: change both.
+  const PLAYER_URL = 'https://anipotdar.github.io/stickstack/play/';
+  const PLAYER_LABEL = 'anipotdar.github.io/stickstack/play';
   const MIME_OK = /^audio\/(webm|ogg|mp4|mpeg|wav)(;\s*codecs="?[\w.]+"?)?$/i;
 
   // ---------- CRC-32 (PNG chunks) ----------
@@ -247,7 +251,7 @@
     ctx.textAlign = 'left';
     ctx.font = '500 21px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
-    ctx.fillText('Voice note  ·  play it with the StickStack extension', 48, 164);
+    ctx.fillText(`Voice note  ·  play it at ${PLAYER_LABEL}`, 48, 164);
   }
 
   // ---------- where the original bytes live ----------
@@ -293,8 +297,16 @@
     return Math.abs(w / h - CARD.w / CARD.h) < 0.03;
   }
 
+  /** The line added under a voice note so people without the extension can find the player. */
+  function playLinkText() {
+    return `🎤 Voice note. No StickStack? Play it here: ${PLAYER_URL}`;
+  }
+
   globalThis.StickStackVoice = Object.freeze({
     CHUNK_TYPE,
+    PLAYER_URL,
+    PLAYER_LABEL,
+    playLinkText,
     VERSION,
     MAX_MS,
     MAX_AUDIO_BYTES,
