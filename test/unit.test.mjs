@@ -121,3 +121,33 @@ test('utils', () => {
   assert.deepEqual(hexToRgb('#fff'), { r: 255, g: 255, b: 255 });
   assert.deepEqual(hexToRgb('garbage'), { r: 255, g: 255, b: 255 });
 });
+
+test('manifest fits Chrome Web Store limits', () => {
+  const m = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'extension', 'manifest.json'), 'utf8'));
+  assert.ok(m.description.length <= 132, `description is ${m.description.length} chars (max 132)`);
+  assert.ok(m.name.length <= 75, `name is ${m.name.length} chars (max 75)`);
+  assert.ok(!m.short_name || m.short_name.length <= 12, 'short_name max 12');
+  assert.match(m.version, /^\d+(\.\d+){0,3}$/);
+});
+
+test('versions agree everywhere', async () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const m = JSON.parse(readFileSync(join(root, 'extension', 'manifest.json'), 'utf8'));
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const { CONFIG } = await import('../extension/lib/config.js');
+  assert.equal(CONFIG.version, m.version);
+  assert.equal(pkg.version, m.version);
+  const headings = readFileSync(join(root, 'CHANGELOG.md'), 'utf8').split(/\r?\n/).filter((l) => l.startsWith('## '));
+  assert.ok(headings.some((l) => l.split(' ')[1] === m.version), 'CHANGELOG has an entry for this version');
+});
+
+test('the voice-note player URL is the same in config and the codec', async () => {
+  await import('../extension/lib/voicecodec.js');
+  const { CONFIG } = await import('../extension/lib/config.js');
+  const V = globalThis.StickStackVoice;
+  assert.equal(CONFIG.playerUrl, V.PLAYER_URL);
+  assert.equal('https://' + V.PLAYER_LABEL + '/', V.PLAYER_URL);
+  assert.ok(V.playLinkText().includes(V.PLAYER_URL));
+  assert.equal(normalizeSettings({}).voiceLink, true);
+  assert.equal(normalizeSettings({ voiceLink: false }).voiceLink, false);
+});

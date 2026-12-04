@@ -29,7 +29,7 @@
   const SHADOW_MODE = 'closed';
   let dead = false;
   const alive = () => !dead && ss.alive();
-  let settings = { voiceNotes: true, showButton: true };
+  let settings = { voiceNotes: true, voiceLink: true, showButton: true };
   const enabled = () => !dead && settings.voiceNotes !== false;
 
   // For testing on pages we don't recognise as DMs yet:
@@ -587,7 +587,8 @@
       discardTake();
       setState('idle');
       closePanel();
-      api.toast('Voice note attached. Press Send to share it.');
+      const linked = settings.voiceLink !== false && addPlayLink(editor);
+      api.toast(linked ? 'Voice note attached, with a link for people without StickStack. Press Send to share it.' : 'Voice note attached. Press Send to share it.');
       api.countUse?.();
       // Same one-time note as the sticker picker, for people who only use voice notes.
       api
@@ -600,6 +601,38 @@
       setState('preview');
       // Not the clipboard: Chrome re-encodes clipboard images, which would drop the audio.
       api.toast('The message box didn’t accept the voice note. Download it and drag the file into the box.', 'err', { label: 'Download', run: () => download(file) });
+    }
+  }
+
+  // People without StickStack only see the card, so add a clickable link to the web player.
+  // Typed at the end of the message, through the editor's own input path, so it's an ordinary
+  // edit the sender can see and delete before sending. Never adds it twice.
+  function addPlayLink(ed) {
+    try {
+      if (!ed?.isConnected) return false;
+      const text = V.playLinkText();
+      if (ed.tagName === 'TEXTAREA') {
+        if (ed.value.includes(V.PLAYER_URL)) return true;
+        const next = ed.value.trim() ? `${ed.value.replace(/\s+$/, '')} ${text}` : text;
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        setter.call(ed, next);
+        ed.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      }
+      if (!ed.isContentEditable) return false;
+      const existing = ed.textContent || '';
+      if (existing.includes(V.PLAYER_URL)) return true;
+      ed.focus({ preventScroll: true });
+      const sel = ed.ownerDocument.getSelection();
+      const range = ed.ownerDocument.createRange();
+      range.selectNodeContents(ed);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      const ok = ed.ownerDocument.execCommand('insertText', false, (existing.trim() ? ' ' : '') + text);
+      return ok && (ed.textContent || '').includes(V.PLAYER_URL);
+    } catch {
+      return false;
     }
   }
 

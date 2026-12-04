@@ -7,7 +7,7 @@ time.sleep(0.8)
 fails = 0
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True)
+        b = p.chromium.launch(executable_path=sys.argv[1] if len(sys.argv) > 1 else '/usr/bin/google-chrome', headless=True)
         pg = b.new_page()
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))

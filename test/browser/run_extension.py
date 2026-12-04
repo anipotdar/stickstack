@@ -242,7 +242,7 @@ def main():
         trust = lib.locator(".welcome .trust li").all_inner_texts()
         check("welcome states no sign-up / nothing collected / security", len(trust) == 3 and "No sign-up" in trust[0], trust[0][:60] if trust else "")
         links = lib.evaluate("['#w-coffee','#w-security','#w-privacy'].map(s => document.querySelector(s).href)")
-        check("welcome links point to the real pages", links[0].startswith("https://buymeacoffee.com/") and all(l.startswith("https://github.com/anipotdar/stickstack/") for l in links[1:]), str(links))
+        check("welcome links point to the real pages", links[0].startswith("https://buymeacoffee.com/") and links[1].startswith("https://github.com/anipotdar/stickstack/") and links[2] == "https://anipotdar.github.io/stickstack/privacy.html", str(links))
         used = lib.evaluate("chrome.storage.local.get('usage').then(r => r.usage || {})")
         check("attachments counted locally", (used.get("count") or 0) >= 4, str(used))
         lib.evaluate("chrome.storage.local.set({usage: {count: 30, supportShown: false}})")

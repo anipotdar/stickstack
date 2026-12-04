@@ -54,7 +54,7 @@
         alive: () => true,
         api: {
           async send(msg) {
-            if (msg.type === 'settings:get') return { ok: true, settings: { voiceNotes: true, showButton: true } };
+            if (msg.type === 'settings:get') return { ok: true, settings: { voiceNotes: true, voiceLink: true, showButton: true } };
             if (msg.type === 'voice:fetch') {
               const bytes = uploads.get(msg.url);
               const v = bytes && StickStackVoice.extractVoice(bytes);

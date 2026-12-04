@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Only this site's scripts; the only outside request is the voice-note image itself, from Substack's
+         image storage, without cookies. GitHub Pages can't send headers, so the policy lives here. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src blob:; connect-src https://substack-post-media.s3.amazonaws.com; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>StickStack Voice Note Player</title>
+    <meta name="description" content="Play a StickStack voice note from Substack messages. Runs in your browser: nothing is uploaded and no account is needed." />
+    <meta property="og:title" content="StickStack Voice Note Player" />
+    <meta property="og:description" content="Got a voice note on Substack? Play it here, right in your browser." />
+    <meta name="theme-color" content="#4f63d2" />
+    <link rel="icon" href="../extension/icons/icon32.png" />
+    <link rel="stylesheet" href="player.css" />
+    <script src="../extension/lib/voicecodec.js"></script>
+    <script type="module" src="player.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <div class="logo"><img src="../extension/icons/icon128.png" width="40" height="40" alt="" /><b>StickStack</b></div>
+        <h1>Play a voice note</h1>
+        <p>Someone sent you a StickStack voice note on Substack. Paste its image link below to hear it.</p>
+      </header>
+
+      <section class="box" aria-label="Load a voice note">
+        <form id="link-form" class="link" novalidate>
+          <label for="link" class="sr">Voice note image link</label>
+          <input id="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the voice note's image link" />
+          <button class="primary" id="go" type="submit">Play</button>
+        </form>
+        <div id="drop" class="drop">
+          <span>or drop a voice-note file here,</span>
+          <button id="pick" type="button" class="linkish">choose a file</button>
+        </div>
+        <input id="file" type="file" accept="image/png,.png" hidden />
+      </section>
+
+      <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+      <section id="player" class="player" hidden aria-label="Voice note">
+        <button id="play" class="play" type="button" aria-label="Play"></button>
+        <canvas id="wave" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+        <span id="time" class="time">0:00</span>
+        <div class="row">
+          <button id="save" type="button" class="ghost">Save audio</button>
+          <button id="reset" type="button" class="ghost">Play another</button>
+        </div>
+      </section>
+
+      <section class="help">
+        <h2>How to get the link</h2>
+        <div class="cards">
+          <article>
+            <h3>On a computer</h3>
+            <p>Right-click the voice note image in your Substack messages and choose <b>Copy image address</b> (Safari: <b>Copy Image Address</b>). Paste it above.</p>
+          </article>
+          <article>
+            <h3>On a phone</h3>
+            <p>Open your messages on <b>substack.com</b> in your browser, long-press the voice note image and choose <b>Copy image link</b>. The Substack app doesn't offer this yet.</p>
+          </article>
+          <article>
+            <h3>Why not save the image?</h3>
+            <p>Substack shrinks images when you view or save them, which strips the recording out. The link points to the original file, so the sound survives.</p>
+          </article>
+        </div>
+        <h2>Private by design</h2>
+        <p>The recording is read and played in your browser. This page has no server, no account, no analytics and no cookies. The only thing it downloads is the voice note image from Substack's own image storage.</p>
+        <h2>Skip this step next time</h2>
+        <p>With the free <b>StickStack</b> Chrome extension, voice notes play right inside Substack, and you can send your own.</p>
+      </section>
+    </main>
+
+    <footer>
+      <a id="ext" href="https://github.com/anipotdar/stickstack#install" rel="noopener noreferrer">Get the Chrome extension</a> ·
+      <a href="https://github.com/anipotdar/stickstack" rel="noopener noreferrer">Open source on GitHub</a> ·
+      <a href="../privacy.html">Privacy</a>
+      <p class="muted">Not affiliated with Substack.</p>
+    </footer>
+  </body>
+</html>

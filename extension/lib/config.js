@@ -1,13 +1,14 @@
 // Central configuration. Fork maintainers: change the URLs below.
 export const CONFIG = {
   name: 'StickStack',
-  version: '1.1.1',
+  version: '1.2.0',
   repoUrl: 'https://github.com/anipotdar/stickstack',
   issuesUrl: 'https://github.com/anipotdar/stickstack/issues',
   coffeeUrl: 'https://buymeacoffee.com/whiplash07',
-  privacyUrl: 'https://github.com/anipotdar/stickstack/blob/main/PRIVACY.md',
+  privacyUrl: 'https://anipotdar.github.io/stickstack/privacy.html',
   securityUrl: 'https://github.com/anipotdar/stickstack/blob/main/SECURITY.md',
   converterUrl: 'https://anipotdar.github.io/stickstack/web/',
+  playerUrl: 'https://anipotdar.github.io/stickstack/play/', // keep in sync with PLAYER_URL in lib/voicecodec.js
 };
 
 // The one-time "support StickStack" note in the sticker picker.
