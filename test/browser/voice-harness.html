@@ -27,6 +27,7 @@
       const log = (...a) => (document.getElementById('log').textContent += a.join(' ') + '\n');
       const FAKE_ORIGINAL = 'https://substack-post-media.s3.amazonaws.com/public/images/00000000-0000-0000-0000-000000000000_800x200.png';
       const uploads = new Map(); // original url → bytes
+      let uploadCount = 0;
 
       // Fake microphone: a warbling tone, so MediaRecorder and the analyser get real audio.
       navigator.mediaDevices.getUserMedia = async () => {
@@ -47,7 +48,12 @@
         return dest.stream;
       };
 
-      window.harness = { attached: null, extracted: null, toasts: [] };
+      window.harness = { attached: null, extracted: null, toasts: [], copied: null, threadDelayMs: 0 };
+      // Clipboard stand-in, so tests can read what "Copy link" copied.
+      try {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => (harness.copied = t) } });
+      } catch {}
+      harness.runAction = (i) => harness.toasts[i].action.run();
 
       // Stand-in for content/substack.js's shared API.
       window.__stickstackSubstack = {
@@ -71,7 +77,11 @@
             harness.attached = { name: file.name, type: file.type, size: file.size, bytes };
             harness.extracted = StickStackVoice.extractVoice(bytes);
             log('attached', file.name, file.size, 'bytes; voice inside:', !!harness.extracted, harness.extracted && harness.extracted.mime, harness.extracted && harness.extracted.durationMs + 'ms');
-            uploads.set(FAKE_ORIGINAL, bytes);
+            // A new upload address each time, like Substack's.
+            const original = FAKE_ORIGINAL.replace('000000000000_', String(++uploadCount).padStart(12, '0') + '_');
+            harness.lastOriginal = original;
+            uploads.set(original, bytes);
+            const show = () => {
             const preview = document.createElement('div');
             preview.className = 'msg';
             preview.innerHTML = '<p>Image as non-users see it:</p>';
@@ -84,13 +94,16 @@
             sent.innerHTML = '<p>Sent message as StickStack users see it:</p>';
             const img = document.createElement('img');
             img.alt = '';
-            img.src = 'https://substackcdn.com/image/fetch/w_728,c_limit,f_auto,q_auto:good/' + encodeURIComponent(FAKE_ORIGINAL);
+            img.src = 'https://substackcdn.com/image/fetch/w_728,c_limit,f_auto,q_auto:good/' + encodeURIComponent(original);
             sent.appendChild(img);
             document.getElementById('thread').append(preview, sent);
+            };
+            if (harness.threadDelayMs) setTimeout(show, harness.threadDelayMs);
+            else show();
             return { ok: true, method: 'paste' };
           },
-          toast(text, kind) {
-            harness.toasts.push({ text, kind });
+          toast(text, kind, action) {
+            harness.toasts.push({ text, kind, action });
             log('toast:', kind || 'info', text);
           },
           resolveEditor(node) {

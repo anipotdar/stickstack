@@ -62,11 +62,44 @@ try:
         check('play link added after the typed text', composer.startswith('Hi there') and 'https://anipotdar.github.io/stickstack/play/' in composer, composer)
         toast = pg.evaluate('() => window.harness.toasts.map(t => t.text).join(" | ")')
         check('toast mentions the link', 'link for people without StickStack' in toast, toast)
-        # Attaching again must not add a second link.
-        linked_once = composer.count('stickstack/play/') == 1
-        check('link added once', linked_once)
+        check('link added once', composer.count('stickstack/play/') == 1)
         card = bytes(pg.evaluate('() => Array.from(window.harness.attached.bytes)'))
         duration = pg.evaluate('() => window.harness.extracted.durationMs')
+        mime = pg.evaluate('() => window.harness.extracted.mime')
+        print('recorded as', mime)
+
+        # Once the upload shows up, the generic link becomes a tap-to-play link for this note.
+        name = pg.evaluate('() => window.harness.lastOriginal.split("/").pop()')
+        deep = 'https://anipotdar.github.io/stickstack/play/#v=' + name
+        try:
+            wait(pg, f'() => document.getElementById("composer").textContent.includes({deep!r})', timeout=10000)
+        except TimeoutError:
+            pass
+        composer = pg.inner_text('#composer')
+        check('link upgraded to tap-to-play once uploaded', deep in composer and composer.count('stickstack/play/') == 1 and composer.startswith('Hi there'), composer)
+
+        # Copy-link button on the inline player.
+        pg.wait_for_selector('[data-stickstack-voice-player] >> .ln', timeout=10000)
+        pg.click('[data-stickstack-voice-player] >> .ln')
+        wait(pg, '() => window.harness.copied')
+        check('inline player copies the tap-to-play link', pg.evaluate('() => window.harness.copied') == deep)
+
+        # Sent before the upload was seen: offer to add the link as a follow-up.
+        pg.evaluate('() => { document.getElementById("composer").textContent = ""; window.harness.threadDelayMs = 2500; window.harness.toasts = []; }')
+        pg.click('#composer')
+        pg.click(f'{host} >> .mic')
+        time.sleep(1.2)
+        pg.click(f'{host} >> .stop')
+        pg.wait_for_selector(f'{host} >> .attach:not([hidden])', timeout=10000)
+        before = pg.evaluate('() => window.harness.lastOriginal')
+        pg.click(f'{host} >> .attach')
+        wait(pg, f'() => window.harness.lastOriginal !== {before!r} && document.getElementById("composer").textContent.includes("stickstack/play/")')
+        pg.evaluate('() => { document.getElementById("composer").textContent = ""; }')  # "Send"
+        wait(pg, '() => window.harness.toasts.some(t => t.action && t.action.label === "Add link")', timeout=10000)
+        name2 = pg.evaluate('() => window.harness.lastOriginal.split("/").pop()')
+        pg.evaluate('() => window.harness.runAction(window.harness.toasts.findIndex(t => t.action && t.action.label === "Add link"))')
+        composer = pg.inner_text('#composer')
+        check('after sending, offers a follow-up tap-to-play link', ('#v=' + name2) in composer and name2 != name, composer)
         check('harness had no page errors', not errs, '; '.join(errs))
         pg.close()
 
@@ -132,8 +165,35 @@ try:
             pg.goto(f'{BASE}/play/#u=' + CDN.replace('%', '%25'))
             wait(pg, '() => window.__player.state.loaded || window.__player.state.error')
             check(f'{label}: #u= link opens straight into the player', pg.evaluate('() => window.__player.state.loaded'))
+
+            # #v= tap-to-play link (what StickStack puts in messages)
+            pg.goto(f'{BASE}/play/#v=' + ORIGINAL.rsplit('/', 1)[1])
+            wait(pg, '() => window.__player.state.loaded || window.__player.state.error')
+            check(f'{label}: #v= tap-to-play link opens straight into the player', pg.evaluate('() => window.__player.state.loaded'))
+            requested.clear()
+            pg.goto(f'{BASE}/play/#v=..%2F..%2Fevil.png')
+            pg.reload()
+            wait(pg, '() => window.__player.state.error')
+            check(f'{label}: bad #v= link is refused without a request', not requested and not pg.evaluate('() => window.__player.state.loaded'))
             check(f'{label}: no page errors', not errs, '; '.join(errs))
             pg.close()
+
+        # ---------- 4. browsers whose <audio> can't play the format (some iPhones) ----------
+        pg = ctx.new_page()
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.add_init_script('HTMLMediaElement.prototype.canPlayType = () => "";')
+        pg.goto(f'{BASE}/play/#v=' + ORIGINAL.rsplit('/', 1)[1])
+        wait(pg, '() => window.__player.state.engine === "webaudio" || window.__player.state.error')
+        st = pg.evaluate('() => window.__player.state')
+        check('fallback: decodes with Web Audio when <audio> cannot', st['engine'] == 'webaudio' and not st['error'], str(st))
+        pg.click('#play')
+        wait(pg, '() => window.__player.state.position > 0.05', timeout=10000)
+        check('fallback: plays', pg.evaluate('() => window.__player.state.playing'))
+        pg.click('#play')
+        check('fallback: pauses', not pg.evaluate('() => window.__player.state.playing'))
+        check('fallback: no page errors', not errs, '; '.join(errs))
+        pg.close()
         b.close()
 finally:
     srv.terminate()

@@ -131,3 +131,34 @@ test('the card tells people without the extension where to play it', () => {
   assert.ok(texts.includes('1:01'));
   assert.ok(texts.some((t) => t.includes(V.PLAYER_LABEL)), texts.join(' | '));
 });
+
+test('tap-to-play links round-trip and refuse anything else', () => {
+  const name = '522cff50-8d07-4fba-8713-0a4b44d77079_800x200.png';
+  const original = 'https://substack-post-media.s3.amazonaws.com/public/images/' + name;
+  const link = V.playLinkFor(original);
+  assert.equal(link, V.PLAYER_URL + '#v=' + name);
+  assert.equal(V.originalFromPlayHash(link.slice(link.indexOf('#'))), original);
+  assert.ok(V.playLinkText(original).endsWith(link));
+  // Other shapes fall back to #u=, which still only accepts Substack's storage.
+  const odd = 'https://substack-post-media.s3.amazonaws.com/public/images/other.png';
+  const oddLink = V.playLinkFor(odd);
+  assert.ok(oddLink.startsWith(V.PLAYER_URL + '#u='));
+  assert.equal(V.originalFromPlayHash(oddLink.slice(oddLink.indexOf('#'))), odd);
+  for (const bad of ['#v=../../x.png', '#v=' + name + '?x', '#v=' + name.replace('.png', '.svg'), '#u=' + encodeURIComponent('https://evil.example/a.png'), '#u=%E0%A4%A', '#x=1', '']) {
+    assert.equal(V.originalFromPlayHash(bad), null, bad);
+  }
+  assert.equal(V.playLinkFor('https://evil.example/' + name), V.PLAYER_URL);
+});
+
+test('sameVoice recognises the same recording only', () => {
+  const a = { mime: 'audio/mp4', durationMs: 1000, audio: Uint8Array.from([1, 2, 3]) };
+  assert.ok(V.sameVoice(a, { ...a, audio: Uint8Array.from([1, 2, 3]) }));
+  assert.ok(!V.sameVoice(a, { ...a, audio: Uint8Array.from([1, 2, 4]) }));
+  assert.ok(!V.sameVoice(a, { ...a, durationMs: 1001 }));
+  assert.ok(!V.sameVoice(a, null));
+});
+
+test('AAC voice notes are accepted', () => {
+  const out = V.embedVoice(png(), { ...meta, mime: 'audio/mp4;codecs=mp4a.40.2' }, fakeAudio());
+  assert.equal(V.extractVoice(out).mime, 'audio/mp4;codecs=mp4a.40.2');
+});

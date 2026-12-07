@@ -24,6 +24,8 @@ StickStack collects **no data**. There is no account, no server, no analytics an
 
 The web converter at `web/` works the same way: files are processed in your browser and never uploaded.
 
+When you attach a voice note, StickStack adds a link to the voice note player under it (you can delete it before sending, or turn it off in Settings). Once Substack has uploaded the note, the link carries the address of that upload, so anyone who has the message can open it with one tap. That's the same reach as the image itself: anyone you forward either one to can play it.
+
 The voice note player at `play/` also runs entirely in your browser. When you paste a voice note's image link, it downloads that one image from Substack's image storage (`substack-post-media.s3.amazonaws.com`), without cookies, and plays the recording inside it. It has no server, no analytics and stores nothing.
 
 Questions: open an issue on the GitHub repository.

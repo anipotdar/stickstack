@@ -297,9 +297,55 @@
     return Math.abs(w / h - CARD.w / CARD.h) < 0.03;
   }
 
-  /** The line added under a voice note so people without the extension can find the player. */
-  function playLinkText() {
-    return `🎤 Voice note. No StickStack? Play it here: ${PLAYER_URL}`;
+  // ---------- links to the web player ----------
+  // Substack stores uploads as public/images/<uuid>_<w>x<h>.<ext>. A link carrying that name opens
+  // the player with the note already loaded: one tap in the Substack app, no copying. The name
+  // goes in the URL fragment, which browsers never send to the server.
+  const UPLOAD_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}_\d{1,5}x\d{1,5}\.png$/i;
+  const UPLOAD_PREFIX = 'https://substack-post-media.s3.amazonaws.com/public/images/';
+
+  /** Player link for one voice note, from its original upload URL. Generic player link if not usable. */
+  function playLinkFor(originalUrl) {
+    if (!isAllowedOriginal(originalUrl)) return PLAYER_URL;
+    const u = new URL(originalUrl);
+    const name = u.pathname.startsWith('/public/images/') ? u.pathname.slice('/public/images/'.length) : '';
+    if (!u.search && !u.hash && UPLOAD_NAME.test(name)) return `${PLAYER_URL}#v=${name}`;
+    return `${PLAYER_URL}#u=${encodeURIComponent(originalUrl)}`;
+  }
+
+  /** The original upload URL a player link points at (from location.hash), or null. */
+  function originalFromPlayHash(hash) {
+    const h = String(hash || '');
+    if (h.length > 4096) return null;
+    let m = /^#v=(.+)$/.exec(h);
+    if (m) {
+      const name = m[1];
+      return UPLOAD_NAME.test(name) ? UPLOAD_PREFIX + name : null;
+    }
+    m = /^#u=(.+)$/.exec(h);
+    if (!m) return null;
+    let raw = m[1];
+    try {
+      raw = decodeURIComponent(raw);
+    } catch {
+      return null;
+    }
+    return originalImageUrl(raw);
+  }
+
+  /** The line added under a voice note so people without the extension can play it. */
+  function playLinkText(originalUrl) {
+    return `🎤 Voice note. No StickStack? Play it here: ${originalUrl ? playLinkFor(originalUrl) : PLAYER_URL}`;
+  }
+
+  /** True when two decoded voice notes are the same recording. */
+  function sameVoice(a, b) {
+    if (!a || !b || a.mime !== b.mime || a.durationMs !== b.durationMs) return false;
+    const x = a.audio;
+    const y = b.audio;
+    if (!x || !y || x.length !== y.length) return false;
+    for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+    return true;
   }
 
   globalThis.StickStackVoice = Object.freeze({
@@ -307,6 +353,9 @@
     PLAYER_URL,
     PLAYER_LABEL,
     playLinkText,
+    playLinkFor,
+    originalFromPlayHash,
+    sameVoice,
     VERSION,
     MAX_MS,
     MAX_AUDIO_BYTES,

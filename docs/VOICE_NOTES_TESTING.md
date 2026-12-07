@@ -78,6 +78,17 @@ Web player: right-click the voice note → **Copy image address**, open
 https://anipotdar.github.io/stickstack/play/ and paste. It should load and play. On a phone, open
 substack.com messages in the browser, long-press the image → **Copy image link**, and do the same.
 
+### Substack phone app (1.3)
+
+1. On the computer, record and attach a voice note. Within a few seconds the link in the message
+   box should change from `…/stickstack/play/` to `…/stickstack/play/#v=<id>_800x200.png`.
+   Note whether it changed **before** you pressed Send. If it didn't, press Send anyway: a toast
+   "Voice note sent… Add link" should appear; press it and send the second message.
+2. On the phone, open the conversation in the **Substack app**. Is the link blue and tappable?
+3. Tap it. It should open the player (inside the app, or in the phone's browser) with the voice
+   note loaded. Press Play. Try once on Android and once on iPhone if you can.
+4. Record what happened in the results table (which step, which phone, screenshot).
+
 ## 6. Edge cases (quick)
 
 - Record for 5:00: it should stop on its own at 5:00 and still attach and play.
