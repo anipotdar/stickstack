@@ -26,6 +26,7 @@ Substack Notes accept images, but there's no sticker picker, and your best react
 - **Private by design.** Everything stays in your browser. There's no account, no server and no analytics.
 - **Voice notes in DMs.** Click the 🎙 button in a Substack message, talk, listen back, and attach. StickStack users get a player right inside Substack. Everyone else taps the *Play it here* link under the voice note and it plays in the [web player](https://anipotdar.github.io/stickstack/play/), including from the Substack app on Android and iPhone. *(Beta.)* [More below](#voice-notes).
 - **Free web converter** for phones and other browsers. It turns stickers into PNG and GIF files you can attach from the Substack app.
+- Oh, and you also get voice notes in your DM!
 
 > Not affiliated with Substack, WhatsApp or Meta.
 
