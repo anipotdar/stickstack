@@ -311,9 +311,16 @@
     }
   });
 
+  // AAC in MP4 first: it plays everywhere, including iPhones, where WebM Opus support is patchy.
+  // Chrome records it when the OS has an AAC encoder (Windows, macOS); otherwise Opus.
+  const MIME_PREFS = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm'];
+  const BITRATE = { 'audio/mp4': 64000 }; // AAC needs more bits than Opus for the same clarity
+  // Stop before the recording outgrows what a voice note can hold (header and safety margin).
+  const MAX_RECORD_BYTES = V.MAX_AUDIO_BYTES - 64 * 1024;
+  let recordedBytes = 0;
   function pickMime() {
     if (typeof MediaRecorder === 'undefined') return null;
-    for (const m of ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm']) {
+    for (const m of MIME_PREFS) {
       try {
         if (MediaRecorder.isTypeSupported(m)) return m;
       } catch {}
@@ -357,14 +364,21 @@
     }
     stream = s;
     try {
-      recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: 16000 });
+      recorder = new MediaRecorder(stream, { ...(mime ? { mimeType: mime } : {}), audioBitsPerSecond: BITRATE[mime.split(';')[0]] || 16000 });
     } catch {
       recorder = new MediaRecorder(stream);
     }
     chunks = [];
     levels = [];
+    recordedBytes = 0;
     recorder.ondataavailable = (e) => {
-      if (e.data?.size) chunks.push(e.data);
+      if (!e.data?.size) return;
+      chunks.push(e.data);
+      recordedBytes += e.data.size;
+      if (recordedBytes >= MAX_RECORD_BYTES && state === 'recording') {
+        api.toast('That’s as long as a voice note can be, so recording stopped.');
+        stopRecording();
+      }
     };
     try {
       audioCtx = new AudioContext();
@@ -548,6 +562,8 @@
   // ---------- packaging & attaching ----------
   const stamp = () => new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
 
+  const builtVoice = new WeakMap(); // File → decoded voice, to recognise our upload later
+
   async function buildFile(t) {
     const peaks = V.downsample(t.levels, V.BARS);
     const c = document.createElement('canvas');
@@ -558,8 +574,11 @@
     const png = new Uint8Array(await pngBlob.arrayBuffer());
     const audio = new Uint8Array(await t.blob.arrayBuffer());
     const bytes = V.embedVoice(png, { mime: t.mime, durationMs: t.durationMs, peaks }, audio);
-    if (!V.extractVoice(bytes)) throw new Error('Couldn’t package the voice note');
-    return new File([bytes], `voice-note-${stamp()}.png`, { type: 'image/png' });
+    const voice = V.extractVoice(bytes);
+    if (!voice) throw new Error('Couldn’t package the voice note');
+    const file = new File([bytes], `voice-note-${stamp()}.png`, { type: 'image/png' });
+    builtVoice.set(file, voice);
+    return file;
   }
 
   async function attach() {
@@ -589,6 +608,7 @@
       closePanel();
       const linked = settings.voiceLink !== false && addPlayLink(editor);
       api.toast(linked ? 'Voice note attached, with a link for people without StickStack. Press Send to share it.' : 'Voice note attached. Press Send to share it.');
+      if (linked) watchUpload(builtVoice.get(file), editor);
       api.countUse?.();
       // Same one-time note as the sticker picker, for people who only use voice notes.
       api
@@ -633,6 +653,118 @@
       return ok && (ed.textContent || '').includes(V.PLAYER_URL);
     } catch {
       return false;
+    }
+  }
+
+  // ---------- tap-to-play links ----------
+  // The link we add first goes to the player's home page. Once Substack has uploaded the voice note
+  // (its preview in the box, or the sent message, shows up with the upload's address), we recognise
+  // our recording by its bytes and switch to a link that opens the player with this note loaded:
+  // one tap in the Substack app on a phone. If the message was already sent, we offer to add it.
+  const WATCH_MS = 15 * 60 * 1000;
+  let sent = null; // { voice, editor, until, done }
+
+  function watchUpload(voice, ed) {
+    if (!voice) return;
+    sent = { voice, editor: ed, until: Date.now() + WATCH_MS, done: false };
+    // In case it already went past (a fast upload): check what's been decoded so far.
+    for (const [url, p] of voiceCache) p.then((v) => v && matchSent(url, v));
+  }
+
+  function matchSent(url, v) {
+    const s = sent;
+    if (!s || s.done || Date.now() > s.until || !V.sameVoice(v, s.voice)) return;
+    s.done = true;
+    const link = V.playLinkFor(url);
+    if (link === V.PLAYER_URL) return;
+    if (upgradeLink(s.editor, link)) return;
+    if (settings.voiceLink === false) return;
+    api.toast('Voice note sent. People on the Substack app can play it with a tap-to-play link.', '', {
+      label: 'Add link',
+      run: () => {
+        const ed = editor?.isConnected ? editor : s.editor;
+        if (!insertText(ed, `🎧 Tap to play my voice note: ${link}`)) copyText(link, 'Play link copied. Paste it into the message.');
+      },
+    });
+  }
+
+  /** Replace the generic player link in the message box with `link`. False if it isn't there any more. */
+  function upgradeLink(ed, link) {
+    try {
+      if (!ed?.isConnected) return false;
+      const at = (text) => {
+        let i = text.indexOf(V.PLAYER_URL);
+        while (i >= 0 && text[i + V.PLAYER_URL.length] === '#') i = text.indexOf(V.PLAYER_URL, i + 1);
+        return i;
+      };
+      if (ed.tagName === 'TEXTAREA') {
+        const i = at(ed.value);
+        if (i < 0) return false;
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        setter.call(ed, ed.value.slice(0, i) + link + ed.value.slice(i + V.PLAYER_URL.length));
+        ed.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      }
+      if (!ed.isContentEditable) return false;
+      const doc = ed.ownerDocument;
+      const walker = doc.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const i = at(n.data);
+        if (i < 0) continue;
+        ed.focus({ preventScroll: true });
+        const range = doc.createRange();
+        range.setStart(n, i);
+        range.setEnd(n, i + V.PLAYER_URL.length);
+        const sel = doc.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        doc.execCommand('insertText', false, link);
+        // Leave the caret at the end of the message, where people type.
+        const end = doc.createRange();
+        end.selectNodeContents(ed);
+        end.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(end);
+        return (ed.textContent || '').includes(link);
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Type `text` at the end of a message box. */
+  function insertText(ed, text) {
+    try {
+      if (!ed?.isConnected) return false;
+      if (ed.tagName === 'TEXTAREA') {
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set;
+        setter.call(ed, ed.value.trim() ? `${ed.value.replace(/\s+$/, '')} ${text}` : text);
+        ed.dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      }
+      if (!ed.isContentEditable) return false;
+      const doc = ed.ownerDocument;
+      ed.focus({ preventScroll: true });
+      const range = doc.createRange();
+      range.selectNodeContents(ed);
+      range.collapse(false);
+      const sel = doc.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      const before = ed.textContent || '';
+      return doc.execCommand('insertText', false, (before.trim() ? ' ' : '') + text) && (ed.textContent || '').includes(text);
+    } catch {
+      return false;
+    }
+  }
+
+  function copyText(text, done) {
+    const fail = () => api.toast(`Copy this link: ${text}`, '', null);
+    try {
+      navigator.clipboard.writeText(text).then(() => api.toast(done), fail);
+    } catch {
+      fail();
     }
   }
 
@@ -707,7 +839,8 @@
       if (!V.looksLikeCard(img.naturalWidth, img.naturalHeight)) return;
     }
     loadVoice(url).then((v) => {
-      if (v && !dead && img.isConnected && (img.currentSrc || img.src) === src && !players.has(img)) mountPlayer(img, v, src);
+      if (v) matchSent(url, v);
+      if (v && !dead && img.isConnected && (img.currentSrc || img.src) === src && !players.has(img)) mountPlayer(img, v, src, url);
     });
   }
 
@@ -719,11 +852,15 @@
   .pp{width:36px;height:36px;border-radius:50%;border:0;background:var(--acc);color:var(--accfg);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0}
   canvas{flex:1;min-width:0;height:30px;cursor:pointer}
   .t{font-variant-numeric:tabular-nums;font-size:12px;color:var(--mut);min-width:34px;text-align:right}
+  .ln{border:0;background:none;color:var(--mut);width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex-shrink:0}
+  .ln:hover{color:var(--fg);background:var(--bg)}
   .sp{border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:11px;font-weight:600;border-radius:999px;height:22px;min-width:36px;padding:0 6px;cursor:pointer}
   button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}`;
   const SPEEDS = [1, 1.5, 2];
 
-  function mountPlayer(img, v, src) {
+  const LINK = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M10.6 13.4a1 1 0 0 1 0-1.4l3.5-3.5a1 1 0 1 1 1.4 1.4L12 13.4a1 1 0 0 1-1.4 0Zm-2.1 6.1a4.5 4.5 0 0 1-3.2-7.7l2.1-2.1a1 1 0 1 1 1.4 1.4l-2.1 2.1a2.5 2.5 0 0 0 3.5 3.5l2.1-2.1a1 1 0 1 1 1.4 1.4l-2.1 2.1a4.5 4.5 0 0 1-3.1 1.4Zm8-6.6a1 1 0 0 1-.7-1.7l2.1-2.1a2.5 2.5 0 0 0-3.5-3.5l-2.1 2.1a1 1 0 1 1-1.4-1.4l2.1-2.1a4.5 4.5 0 0 1 6.4 6.4l-2.1 2.1a1 1 0 0 1-.8.2Z"/></svg>`;
+
+  function mountPlayer(img, v, src, original) {
     const anchor = img.parentElement?.tagName === 'PICTURE' ? img.parentElement : img;
     const host = document.createElement('span');
     host.setAttribute('data-stickstack-voice-player', '');
@@ -735,6 +872,7 @@
         <canvas aria-label="Seek"></canvas>
         <span class="t">${V.formatDuration(v.durationMs)}</span>
         <button class="sp" type="button" aria-label="Playback speed">1×</button>
+        <button class="ln" type="button" aria-label="Copy a play link for phones" title="Copy a link that plays this on any phone">${LINK}</button>
       </div>`;
     // Keep Substack's own handlers (e.g. "open image" lightboxes, links) away from the player.
     for (const ev of ['click', 'mousedown', 'pointerdown', 'mouseup', 'pointerup', 'touchstart', 'keydown']) {
@@ -807,6 +945,7 @@
       } catch {}
       loop();
     });
+    sr.querySelector('.ln').addEventListener('click', () => copyText(V.playLinkFor(original), 'Play link copied. Anyone can open it to listen, even in the Substack app.'));
     sp.addEventListener('click', () => {
       speed = (speed + 1) % SPEEDS.length;
       sp.textContent = `${SPEEDS[speed]}×`;

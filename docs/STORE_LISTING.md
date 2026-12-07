@@ -13,7 +13,7 @@ Your best reactions live in WhatsApp. StickStack brings them to Substack.
 • Animated WhatsApp stickers are converted to GIFs so they animate on Substack.
 • Import the Android “WhatsApp Stickers” folder, .wastickers packs, .zip files, WebP, PNG, GIF.
 • iPhone users: collect stickers from WhatsApp Web in one go.
-• Voice notes in Substack DMs (beta): record, listen back, attach. StickStack users get a player right in Substack; anyone else can play it on the free web player (no install).
+• Voice notes in Substack DMs (beta): record, listen back, attach. StickStack users get a player right in Substack; anyone else taps the link under it, even in the Substack phone app.
 • Packs, favourites, recently used, search, backup & restore.
 • No sign-up, no account, no email. Nothing is collected: everything stays in your browser.
 • Open source and security-hardened: strict content security policy, minimal permissions, no remote code.

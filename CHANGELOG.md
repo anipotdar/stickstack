@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0 — 2026-12-07
+- **Voice notes play in the Substack app.** The link StickStack adds under a voice note now opens
+  that exact note: once Substack has uploaded it, the link switches to
+  `…/play/#v=<upload name>`, so the recipient taps it in the app and presses Play. No copying.
+  If you sent before the upload showed up, StickStack offers to add the link as a follow-up.
+- **Plays on iPhones.** New recordings use AAC (MP4) when Chrome can record it (Windows, macOS),
+  which every phone plays. Recording stops itself before a note gets too large to send.
+- The web player falls back to Web Audio when the browser's audio element can't play a
+  recording (older Opus notes on some iPhones).
+- Inline players have a "copy link" button that copies a tap-to-play link for that note.
+
 ## 1.2.0 — 2026-12-02
 - **Voice notes for everyone.** New web player at https://anipotdar.github.io/stickstack/play/:
   people without StickStack paste the voice note's image link (or drop the original file) and

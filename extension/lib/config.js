@@ -1,7 +1,7 @@
 // Central configuration. Fork maintainers: change the URLs below.
 export const CONFIG = {
   name: 'StickStack',
-  version: '1.2.0',
+  version: '1.3.0',
   repoUrl: 'https://github.com/anipotdar/stickstack',
   issuesUrl: 'https://github.com/anipotdar/stickstack/issues',
   coffeeUrl: 'https://buymeacoffee.com/whiplash07',

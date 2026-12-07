@@ -25,7 +25,7 @@ const els = {
   reset: $('#reset'),
 };
 
-const state = { voice: null, url: null, audio: null, raf: 0, busy: false, error: null };
+const state = { voice: null, url: null, audio: null, fallback: null, raf: 0, busy: false, error: null };
 
 const MSG = {
   badLink: 'That doesn’t look like a Substack image link. Right-click the voice note image, choose “Copy image address”, and paste it here.',
@@ -125,15 +125,136 @@ function loadFile(file) {
 }
 
 // ---------- player ----------
+// Plan B for browsers whose <audio> can't play the recording's format (WebM Opus on some
+// iPhones): decode it with Web Audio and play the samples. Same small interface as <audio>.
+class WebAudioTrack extends EventTarget {
+  constructor(ctx, buffer) {
+    super();
+    this.ctx = ctx;
+    this.buffer = buffer;
+    this.offset = 0;
+    this.startedAt = 0;
+    this.node = null;
+    this.paused = true;
+  }
+  get currentTime() {
+    return this.paused ? this.offset : Math.min(this.buffer.duration, this.ctx.currentTime - this.startedAt);
+  }
+  set currentTime(t) {
+    const playing = !this.paused;
+    if (playing) this.stopNode();
+    this.offset = Math.max(0, Math.min(this.buffer.duration, Number(t) || 0));
+    if (playing) this.startNode();
+  }
+  async play() {
+    if (!this.paused) return;
+    await this.ctx.resume();
+    this.startNode();
+    this.paused = false;
+    this.dispatchEvent(new Event('play'));
+  }
+  pause() {
+    if (this.paused) return;
+    this.offset = this.currentTime;
+    this.stopNode();
+    this.paused = true;
+    this.dispatchEvent(new Event('pause'));
+  }
+  startNode() {
+    const n = this.ctx.createBufferSource();
+    n.buffer = this.buffer;
+    n.connect(this.ctx.destination);
+    n.onended = () => {
+      if (this.node !== n) return;
+      this.node = null;
+      this.paused = true;
+      this.offset = 0;
+      this.dispatchEvent(new Event('ended'));
+    };
+    this.startedAt = this.ctx.currentTime - this.offset;
+    n.start(0, this.offset);
+    this.node = n;
+  }
+  stopNode() {
+    const n = this.node;
+    this.node = null;
+    if (!n) return;
+    n.onended = null;
+    try {
+      n.stop();
+    } catch {}
+  }
+  close() {
+    this.stopNode();
+    this.ctx.close?.().catch(() => {});
+  }
+}
+
+function decode(ctx, bytes) {
+  const buf = bytes.slice().buffer;
+  // Older Safari only has the callback form.
+  return new Promise((res, rej) => {
+    const p = ctx.decodeAudioData(buf, res, rej);
+    if (p && typeof p.then === 'function') p.then(res, rej);
+  });
+}
+
 function unload() {
   cancelAnimationFrame(state.raf);
-  if (state.audio) {
-    state.audio.pause();
-    state.audio.removeAttribute('src');
+  const a = state.audio;
+  if (a?.close) a.close();
+  else if (a) {
+    a.pause();
+    a.removeAttribute('src');
   }
   if (state.url) URL.revokeObjectURL(state.url);
   state.voice = state.url = state.audio = null;
+  state.fallback = null;
   els.player.hidden = true;
+}
+
+function wire(a) {
+  a.addEventListener('ended', () => {
+    a.currentTime = 0;
+    paint();
+  });
+  a.addEventListener('pause', paint);
+  a.addEventListener('play', paint);
+}
+
+/** Switch to Web Audio. Resolves true when the recording is ready to play that way. */
+function useWebAudio() {
+  if (state.fallback) return state.fallback;
+  const voice = state.voice;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  state.fallback = (async () => {
+    if (!AC || !voice) return false;
+    let ctx;
+    try {
+      ctx = new AC();
+      const buffer = await decode(ctx, voice.audio);
+      if (state.voice !== voice) {
+        ctx.close?.().catch(() => {});
+        return false;
+      }
+      const old = state.audio;
+      if (old && !old.close) {
+        old.pause();
+        old.removeAttribute('src');
+      }
+      const t = new WebAudioTrack(ctx, buffer);
+      wire(t);
+      state.audio = t;
+      setStatus('');
+      paint();
+      return true;
+    } catch {
+      ctx?.close?.().catch(() => {});
+      if (state.voice === voice) setStatus(MSG.cantPlay, 'err');
+      return false;
+    }
+  })();
+  return state.fallback;
 }
 
 function show(voice) {
@@ -143,17 +264,14 @@ function show(voice) {
   const a = new Audio();
   a.preload = 'auto';
   a.src = state.url;
-  a.addEventListener('ended', () => {
-    a.currentTime = 0;
-    paint();
+  wire(a);
+  a.addEventListener('error', () => {
+    if (state.audio === a) useWebAudio();
   });
-  a.addEventListener('pause', paint);
-  a.addEventListener('play', paint);
-  a.addEventListener('error', () => setStatus(MSG.cantPlay, 'err'));
   state.audio = a;
   els.player.hidden = false;
-  if (a.canPlayType(voice.mime.split(';')[0]) === '') setStatus(MSG.cantPlay, 'err');
-  else setStatus('');
+  setStatus('');
+  if (a.canPlayType(voice.mime.split(';')[0]) === '') useWebAudio();
   paint();
   els.play.focus({ preventScroll: true });
   els.player.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -193,8 +311,12 @@ function paint() {
 function toggle() {
   const a = state.audio;
   if (!a) return;
-  if (a.paused) a.play().catch(() => setStatus(MSG.cantPlay, 'err'));
-  else a.pause();
+  if (!a.paused) return a.pause();
+  a.play().catch(async () => {
+    // <audio> refused the format: try Web Audio, then play (we're still inside the tap).
+    if (!a.close && (await useWebAudio()) && state.audio !== a) state.audio.play().catch(() => setStatus(MSG.cantPlay, 'err'));
+    else if (a.close) setStatus(MSG.cantPlay, 'err');
+  });
 }
 
 function seek(frac) {
@@ -295,16 +417,19 @@ els.reset.addEventListener('click', () => {
 });
 window.addEventListener('resize', paint);
 
-// Links like play/#u=<image url> open straight into the player. The fragment never reaches a server.
+// Links like play/#v=<upload name> (what StickStack puts in messages) or play/#u=<image url> open
+// straight into the player. The fragment never reaches a server.
 function fromHash() {
-  const m = /^#u=(.+)$/.exec(location.hash);
-  if (!m) return;
-  let u = '';
-  try {
-    u = decodeURIComponent(m[1]);
-  } catch {}
-  els.link.value = u;
-  loadLink(u);
+  if (!/^#[uv]=/.test(location.hash)) return;
+  const url = V.originalFromPlayHash(location.hash);
+  if (!url) {
+    unload();
+    setStatus(MSG.badLink, 'err');
+    return;
+  }
+  els.link.value = url;
+  setStatus('Loading the voice note…');
+  run(() => fetchCapped(url, V.MAX_FETCH_BYTES));
 }
 window.addEventListener('hashchange', fromHash);
 fromHash();
@@ -312,6 +437,6 @@ fromHash();
 // For the browser tests.
 window.__player = {
   get state() {
-    return { loaded: !!state.voice, durationMs: state.voice?.durationMs || 0, mime: state.voice?.mime || null, playing: !!state.audio && !state.audio.paused, position: position(), error: state.error, busy: state.busy };
+    return { engine: state.audio ? (state.audio.close ? 'webaudio' : 'audio') : null, loaded: !!state.voice, durationMs: state.voice?.durationMs || 0, mime: state.voice?.mime || null, playing: !!state.audio && !state.audio.paused, position: position(), error: state.error, busy: state.busy };
   },
 };
